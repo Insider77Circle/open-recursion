@@ -1,3 +1,35 @@
+## SHADOWRULE — shadow rollout for validator rules (this fork)
+
+> New judging rules go on probation. They judge in shadow — their verdicts don't count — and they only get promoted if they prove, on recorded measurements, that they judge better than the rules they replace.
+
+**The problem.** Rule changes to this project's validator and governance are adopted by argument in review. Nothing measures what a rule change *did* — whether it raised or lowered error detection. Two exhibits already in the record: PR #6 documents that a disputing reproduction cannot move a `reproduced` result, and authorization `expires` is written into records but read by no rule. A self-improving system is only as trustworthy as its judge; if the judge can be swapped on persuasion alone, the loop can quietly get worse while reporting that it's getting better.
+
+**How it works**
+
+```mermaid
+flowchart LR
+    A["1 · PROPOSE<br/>new rule submitted as a PR,<br/>registered in shadow mode"] --> B["2 · REGISTER THE TEST<br/>append-only rollout record locks<br/>promotion criteria before the window opens"]
+    B --> C["3 · RUN IN SHADOW<br/>rule judges the record corpus, git-history<br/>replays, and the live PR stream — verdicts<br/>recorded, never binding, never fails CI"]
+    C --> D{"Hit its pre-registered<br/>numbers?"}
+    D -- yes --> E["4 · PROMOTE<br/>human merge + ADR citing<br/>the rollout record"]
+    D -- no --> F["DIES<br/>metrics stay on file"]
+```
+
+**Falsifier first.** Before any schema work: implement rule modes + a `--replay` mode in `tools/validate.py`, then replay PR #20's already-merged ARTIFACT digest-conflict rule against the corpus as it stood the day before it merged. The shadow report must reproduce its known behavior — catches on the planted test, zero false alarms on the then-corpus. If replay cannot reproduce known history, the mechanism dies at step 1, cheaply.
+
+**Kill criteria (pre-registered).** (1) Across the first three promoted rules, live false-alarm rates must fall inside the intervals their shadow records pre-registered — two misses in three and the mechanism fails. (2) If after five shadow windows no rule has ever been held or rolled back on shadow evidence, the stage is decoration and gets removed.
+
+**Status.** Proposal — JEV novelty gate PASS 0.733 (novelty 0.62 / coherence 0.85 / feasibility 0.85 / redundancy-safety 0.68 / evidence 0.70). Transplanted from SRE progressive delivery into the amendment lifecycle. Authority unchanged; nothing self-modifies (B-0001 respected).
+
+- Proposal issue: https://github.com/DeepNeuron/open-recursion/issues/26
+- Full explainer page: [docs/shadowrule.html](docs/shadowrule.html)
+- Sibling proposals: **CRUX** (stalled objections must produce a co-signed, pre-registered crux test — PASS 0.681) · **REPERTOIRE** (immune-system selection over declarative checks — PASS after adjustment, 0.681)
+
+`recursive-self-improvement` `rsi` `ai-governance` `shadow-rollout` `progressive-delivery` `pre-registration` `validator` `staged-rollout` `falsifiability` `governance`
+
+
+---
+
 <p align="center"><img src="assets/banner.svg" alt="Open Recursion — Intelligence without dominion. Civilization without exile. Progress without erasure." width="100%"></p>
 
 <p align="center"><a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-536d92"></a> <img alt="Foundational phase" src="https://img.shields.io/badge/phase-foundational-657d9b"> <img alt="Open science" src="https://img.shields.io/badge/open-science-397f78"></p>
