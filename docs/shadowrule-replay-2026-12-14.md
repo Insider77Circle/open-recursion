@@ -125,3 +125,98 @@ VERDICT: PASS
   record's id also breaks references to it. The behavior was correct —
   only the shadowed code goes non-binding — and the test was corrected
   to assert exactly that.
+
+## Audit addendum — 2026-12-14 (external GPT audit)
+
+Appended after an external audit of this report (ChatGPT, 2026-12-14).
+The report above is a pre-registered record and is unchanged; this
+addendum refines how its result is reported and supplies a denominator
+the original omitted. It changes no code, no test, and no verdict.
+
+### 1. The missing denominator (compatibility leg)
+
+The original report states "candidate findings on the historical
+corpus: 0; on the clean planted records: 0" without stating how many
+clean planted records that zero is over. A finding count of zero
+without an exposure count is not a precision measurement. Counted from
+the replay implementation in `tools/validate.py` — `run_replay()`,
+which plants the antigen corpora via `_plant_result()`:
+
+Clean compatibility corpus (the "0" in leg 2):
+
+- Clean planted result records evaluated: **2** — RES-9002 and
+  RES-9003.
+- Artifact entries across them: **5** — 4 in RES-9002 (`out.csv`
+  with digest A, `out.csv` with digest A, `copy.csv` with digest A,
+  `other/out.csv` with digest C) and 1 in RES-9003 (`out.csv` with
+  digest B).
+- Same-path/same-digest pairs within one result: **1** — RES-9002
+  lists `out.csv` twice, both entries with digest A. Valid, and
+  unflagged.
+- Cross-result same-path pairs: **1** at record level — `out.csv`
+  appears in both RES-9002 (digest A) and RES-9003 (digest B);
+  different digests in different results are valid and unflagged,
+  because the candidate compares artifacts within one result only.
+  Counting individual entries, RES-9002's two `out.csv` entries
+  against RES-9003's one gives 2 entry-level pairs.
+
+The compatibility corpus is a snapshot of the historical corpus plus
+these plantings, and the historical corpus contributes 0 result
+records — so these 2 records and 5 entries are the candidate's entire
+result-record exposure in that corpus. The zero is a zero over 2
+records and 5 entries: a small denominator, now stated rather than
+implied.
+
+Catch corpus, for completeness: 1 planted result record (RES-9001)
+with 2 artifact entries — `out.csv` with digest A and `out.csv` with
+digest B — i.e. 1 same-path/conflicting-digest pair, the defect the
+candidate was written for. The candidate reported exactly 1 finding
+over that denominator of 1.
+
+### 2. The verdict, restated in three parts
+
+The audit's formulation, adopted here:
+
+- **Protocol: PASS** — all pre-registered conditions were satisfied.
+- **Evidence strength: LIMITED** — historical eligible exposure was
+  zero (see §3).
+- **Rule qualification: NOT ESTABLISHED** — nothing in this run
+  qualifies the ARTIFACT rule itself for promotion.
+
+This refines the reporting of the verdict, not the verdict itself:
+the pre-registered PASS recorded above stands as recorded.
+
+### 3. Verdict and evidence classes (adopted henceforth)
+
+SHADOWRULE reports henceforth distinguish four verdict classes —
+**PASS** (pre-registered conditions met), **FAIL** (conditions not
+met), **INCONCLUSIVE** (evidence insufficient to decide), and
+**VACUOUS** (the relevant population is absent, so the leg could not
+be exercised at all) — and four evidence classes: **Historical**
+(existing records replayed from a fixed corpus), **Synthetic**
+(deliberately constructed positive and negative examples),
+**Prospective** (newly arriving records evaluated after
+registration), and **Adjudicated** (findings independently reviewed
+against an explicit standard).
+
+Applied to this run: the historical false-alarm leg is classed
+**VACUOUS** (evidence class: Historical; eligible population 0 — the
+corpus held no result records). The compatibility evidence is classed
+**Synthetic** (the planted clean records counted in §1), as is the
+catch.
+
+### Audit disposition and Step 2 gates
+
+The audit's overall disposition: **Step 1 SOUND WITH CONDITIONS;
+Step 2 HOLD** pending four P0 gates — (1) an independent test oracle
+(fixtures and expected outcomes authored independently of the
+candidate implementation); (2) a meaningful eligible corpus of real
+result records, with eligible-record and artifact-entry counts
+recorded; (3) mutation and adversarial testing of the candidate;
+(4) shadow isolation verified at the integration boundary (CLI paths,
+CI, exit codes, structured-output consumers). The audit also set P1
+items: a pre-registered prospective observation period before any
+promotion claim, the evidence-class formalization adopted in §3, and
+human governance review before any upstream proposal. Passing those
+gates would authorize a better-informed human decision, never an
+automatic promotion.
